@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Profile - Phùng Văn Đạt</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --hulk-color: #2ecc71; 
+            --main-bg: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --inner-bg: #252525;
+            --game-screen: #87c5d0;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background-color: var(--main-bg);
+            color: white;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .background-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('back.jpg'); 
+            background-size: cover;
+            background-position: center;
+            opacity: 0.3; 
+            z-index: -1;
+        }
+
+        /* MODAL QR CODE */
+        .modal-qr {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .qr-content {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 300px;
+            position: relative;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .qr-content img { width: 100%; border-radius: 10px; }
+        .qr-content p { color: #333; margin-top: 10px; font-weight: bold; }
+        .close-qr { position: absolute; top: -40px; right: 0; color: white; font-size: 30px; cursor: pointer; }
+
+        /* LAYOUT */
+        .top-section { display: flex; flex-wrap: wrap; justify-content: center; gap: 25px; margin-bottom: 40px; width: 100%; max-width: 900px; }
+        .glass-card { background: var(--card-bg); padding: 30px; border-radius: 28px; border: 1px solid rgba(255,255,255,0.05); box-shadow: 0 20px 40px rgba(0,0,0,0.4); box-sizing: border-box; }
+        .profile-card { width: 360px; text-align: center; }
+        .avatar-container { width: 120px; height: 120px; border-radius: 50%; border: 4px solid var(--hulk-color); overflow: hidden; margin: 0 auto 1.5rem; }
+        .avatar { width: 100%; height: 100%; object-fit: cover; }
+        .company-name { color: var(--hulk-color); font-weight: 700; }
+        .social-links { display: flex; justify-content: center; gap: 15px; margin-bottom: 25px; }
+        .box-icon { width: 45px; height: 45px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: white; transition: 0.3s; }
+        .fb { background: #1877F2; } 
+        .li { background: #0077B5; } 
+        .zl-raw img { width: 45px; height: 45px; border-radius: 12px; transition: 0.3s; }
+        .box-icon:hover, .zl-raw:hover img { transform: translateY(-5px); }
+        .btn-gift { background: var(--hulk-color); color: black; border: none; padding: 12px 30px; border-radius: 12px; font-weight: 800; cursor: pointer; width: 100%; transition: 0.3s; }
+        .btn-gift:active { transform: scale(0.95); }
+        
+        .form-container { width: 360px; }
+        .form-container h2 { color: var(--hulk-color); text-align: center; margin-top: 0; }
+        input, textarea { width: 100%; padding: 12px; background: var(--inner-bg); border: 1px solid #333; border-radius: 12px; color: white; box-sizing: border-box; margin-bottom: 15px; }
+        .btn-send { width: 100%; padding: 12px; background: #0088cc; color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; }
+
+        /* GAME STYLE */
+        .game-section { width: 100%; max-width: 450px; display: flex; flex-direction: column; align-items: center; }
+        .game-outer-box { background: var(--card-bg); border-radius: 35px; padding: 25px; border: 1px solid rgba(255,255,255,0.05); width: 100%; text-align: center; }
+        .game-inner-screen { background: var(--game-screen); border-radius: 20px; padding: 20px; position: relative; display: flex; flex-direction: column; align-items: center; touch-action: none; }
+        .game-header { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .game-controls { display: flex; gap: 10px; align-items: center; }
+        .score-container { background: #bbada0; padding: 5px 15px; border-radius: 8px; text-align: center; min-width: 60px; }
+        .btn-reset-small { background: #8f7a66; color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px; transition: 0.2s; }
+        .btn-reset-small:hover { background: #7f6a56; }
+
+        .game-wrapper { position: relative; background: #bbada0; padding: 12px; border-radius: 10px; width: 280px; height: 280px; overflow: hidden; user-select: none; }
+        .grid-container { display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: 10px; }
+        .grid-cell { background: rgba(238, 228, 218, 0.35); border-radius: 4px; width: 62px; height: 62px; }
+        .tile { position: absolute; width: 62px; height: 62px; border-radius: 4px; display: flex; justify-content: center; align-items: center; font-size: 22px; font-weight: bold; color: #776e65; transition: all 0.1s; z-index: 10; }
+        .tile-2 { background: #eee4da; } .tile-4 { background: #ede0c8; }
+        .tile-8 { background: #f2b179; color: white; } .tile-16 { background: #f59563; color: white; }
+        .tile-32 { background: #f67c5f; color: white; } .tile-64 { background: #f65e3b; color: white; }
+        .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); border-radius: 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; color: white; }
+        .btn-start { background: var(--hulk-color); color: black; border: none; padding: 12px 30px; font-weight: bold; border-radius: 25px; cursor: pointer; }
+        .game-instruction { margin-top: 15px; font-size: 12px; color: #444; font-weight: bold; }
+
+        @media (max-width: 768px) { .top-section { flex-direction: column; align-items: center; } .profile-card, .form-container { width: 100%; } }
+    </style>
+</head>
+<body>
+
+    <div class="background-overlay"></div>
+
+    <audio id="bgMusic" loop preload="auto">
+        <source src="nhacnen.mp3" type="audio/mpeg">
+    </audio>
+
+    <audio id="musicPlayer" loop preload="auto">
+        <source src="nhacqr.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="qrModal" class="modal-qr" onclick="closeQR()">
+        <div class="qr-content" onclick="event.stopPropagation()">
+            <span class="close-qr" onclick="closeQR()">&times;</span>
+            <img src="qr.jpeg" alt="Mã QR Tặng Quà">
+            <p>Quét mã để tặng quà cho em Đạt nhé!!!</p>
+            <p style="color: #d35400;">Em xin, em xin 🧧🧧🧧</p>
+            <p style="font-size: 11px; color: #888; font-weight: normal; margin-top: 10px;">(Chú Đại Bi đang phát... 🙏)</p>
+        </div>
+    </div>
+
+    <div class="top-section">
+        <div class="glass-card profile-card">
+            <div class="avatar-container">
+                <img src="avatar.jpg" alt="Phùng Văn Đạt" class="avatar">
+            </div>
+            <h2 style="margin: 0;">PHÙNG VĂN ĐẠT</h2>
+            <p style="margin: 8px 0 20px 0;">Nhân viên P. KD tại <span class="company-name">HOMI HULK</span></p>
+            <div class="social-links">
+                <a href="https://www.facebook.com/dd28th06" class="box-icon fb" target="_blank"><i class="fab fa-facebook-f"></i></a>
+                <a href="https://zalo.me/0856668478" class="zl-raw" target="_blank">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/9/91/Icon_of_Zalo.svg" alt="Zalo">
+                </a>
+                <a href="#" class="box-icon li" target="_blank"><i class="fab fa-linkedin-in"></i></a>
+            </div>
+            <button class="btn-gift" onclick="showGift()">🎁 TẶNG QUÀ</button>
+        </div>
+
+        <div class="glass-card form-container">
+            <h2>Gửi Lời Nhắn</h2>
+            <input type="text" id="name" placeholder="Họ và tên...">
+            <textarea id="message" rows="4" placeholder="Nhập tin nhắn..."></textarea>
+            <button class="btn-send" onclick="sendToTelegram()">GỬI QUA TELEGRAM</button>
+            <div id="status" style="margin-top: 10px; font-size: 13px; text-align: center;"></div>
+        </div>
+    </div>
+
+    <div class="game-section">
+        <div class="game-outer-box">
+            <div style="margin-bottom: 15px; font-weight: bold; color: var(--hulk-color);">🎮 GIẢI TRÍ GIÂY LÁT</div>
+            <div class="game-inner-screen" id="touch-area">
+                <div class="game-header">
+                    <h2 style="color: #776e65; margin: 0; font-size: 24px;">2048</h2>
+                    <div class="game-controls">
+                        <button class="btn-reset-small" onclick="startGame()">Làm mới</button>
+                        <div class="score-container">
+                            <div id="score" style="font-size: 18px; font-weight: bold; color: white;">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="game-wrapper" id="game-wrapper">
+                    <div id="overlay" class="overlay">
+                        <div id="game-over-content" style="display: none;">
+                            <h2 style="margin: 0; color: #e74c3c;">BẠN ĐÃ THUA!</h2>
+                            <p>Điểm: <strong id="final-score" style="color: var(--hulk-color);">0</strong></p>
+                        </div>
+                        <button class="btn-start" id="start-btn" onclick="startGame()">BẮT ĐẦU CHƠI</button>
+                    </div>
+                    <div class="grid-container" id="grid-bg"></div>
+                </div>
+                <div class="game-instruction">
+                    Dùng phím mũi tên hoặc vuốt màn hình để chơi
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const music = document.getElementById('musicPlayer');
+        const bgMusic = document.getElementById('bgMusic');
+
+        function playBackgroundMusic() {
+            bgMusic.play().catch(() => {
+                document.addEventListener('click', () => { bgMusic.play(); }, { once: true });
+            });
+        }
+        window.addEventListener('load', playBackgroundMusic);
+
+        function showGift() {
+            document.getElementById('qrModal').style.display = 'flex';
+            if (bgMusic) bgMusic.pause();
+            if (music) { music.currentTime = 0; music.play(); }
+            
+            const end = Date.now() + 3000;
+            const colors = ['#2ecc71', '#ffffff', '#f1c40f', '#27ae60'];
+            (function frame() {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0, y: 0.6 }, colors: colors, zIndex: 2000 });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1, y: 0.6 }, colors: colors, zIndex: 2000 });
+                if (Date.now() < end) requestAnimationFrame(frame);
+                else confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 }, colors: colors, zIndex: 2000 });
+            }());
+        }
+
+        function closeQR() { 
+            document.getElementById('qrModal').style.display = 'none'; 
+            if (music) { music.pause(); music.currentTime = 0; }
+            if (bgMusic) bgMusic.play();
+        }
+
+        function sendToTelegram() {
+            const token = "8781186673:AAG7nOXnVE8ktlNUwCqDEqM3xMouU8qHrig";
+            const chat_id = "7217553461";
+            const nameF = document.getElementById('name');
+            const msgF = document.getElementById('message');
+            const status = document.getElementById('status');
+            if (!nameF.value || !msgF.value) { status.innerText = "⚠️ Điền đủ thông tin!"; return; }
+            status.innerText = "⏳ Đang gửi...";
+            fetch(`https://api.telegram.org/bot${token}/sendMessage?chat_id=${chat_id}&text=${encodeURIComponent("👤: "+nameF.value+"\n💬: "+msgF.value)}`)
+            .then(res => { if(res.ok) { status.innerText = "✅ Đã gửi thành công!"; nameF.value = ""; msgF.value = ""; } });
+        }
+
+        // --- GAME 2048 LOGIC ---
+        const gridBg = document.getElementById('grid-bg');
+        const scoreElement = document.getElementById('score');
+        const overlay = document.getElementById('overlay');
+        const gameWrapper = document.getElementById('game-wrapper');
+        let board = [], score = 0, isPlaying = false;
+
+        function startGame() {
+            overlay.style.display = 'none';
+            document.getElementById('game-over-content').style.display = 'none';
+            isPlaying = true; 
+            score = 0;
+            board = Array(4).fill().map(() => Array(4).fill(0));
+            
+            // Vẽ lại nền ô lưới
+            gridBg.innerHTML = '';
+            for(let i=0; i<16; i++) {
+                let c = document.createElement('div');
+                c.className = 'grid-cell';
+                gridBg.appendChild(c);
+            }
+            
+            addTile(); 
+            addTile(); 
+            render();
+        }
+
+        function addTile() {
+            let empty = [];
+            for(let r=0; r<4; r++) for(let c=0; c<4; c++) if(board[r][c]===0) empty.push({r,c});
+            if(empty.length) {
+                let {r, c} = empty[Math.floor(Math.random()*empty.length)];
+                board[r][c] = Math.random() > 0.1 ? 2 : 4;
+            }
+        }
+
+        function render() {
+            document.querySelectorAll('.tile').forEach(t => t.remove());
+            board.forEach((row, r) => row.forEach((val, c) => {
+                if(val) {
+                    const t = document.createElement('div');
+                    t.className = `tile tile-${val}`;
+                    t.innerText = val;
+                    t.style.top = `${r * 72 + 12}px`;
+                    t.style.left = `${c * 72 + 12}px`;
+                    gameWrapper.appendChild(t);
+                }
+            }));
+            scoreElement.innerText = score;
+            if (isGameOver() && isPlaying) endGame();
+        }
+
+        function isGameOver() {
+            for(let r=0; r<4; r++) for(let c=0; c<4; c++) {
+                if(board[r][c] === 0) return false;
+                if(c < 3 && board[r][c] === board[r][c+1]) return false;
+                if(r < 3 && board[r][c] === board[r+1][c]) return false;
+            }
+            return true;
+        }
+
+        function endGame() {
+            isPlaying = false;
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('game-over-content').style.display = 'block';
+            document.getElementById('start-btn').innerText = "CHƠI LẠI";
+            overlay.style.display = 'flex';
+        }
+
+        function slide(row) {
+            let arr = row.filter(v => v !== 0);
+            for (let i = 0; i < arr.length - 1; i++) {
+                if (arr[i] === arr[i + 1]) {
+                    arr[i] *= 2; score += arr[i]; arr.splice(i + 1, 1);
+                }
+            }
+            while (arr.length < 4) arr.push(0);
+            return arr;
+        }
+
+        function handleMove(dir) {
+            if (!isPlaying) return;
+            let prev = JSON.stringify(board);
+            if (dir === 'left') board = board.map(r => slide(r));
+            else if (dir === 'right') board = board.map(r => slide(r.reverse()).reverse());
+            else if (dir === 'up') {
+                for (let c = 0; c < 4; c++) {
+                    let col = slide([board[0][c], board[1][c], board[2][c], board[3][c]]);
+                    for (let r = 0; r < 4; r++) board[r][c] = col[r];
+                }
+            } else if (dir === 'down') {
+                for (let c = 0; c < 4; c++) {
+                    let col = slide([board[0][c], board[1][c], board[2][c], board[3][c]].reverse()).reverse();
+                    for (let r = 0; r < 4; r++) board[r][c] = col[r];
+                }
+            }
+            if (prev !== JSON.stringify(board)) { addTile(); render(); }
+        }
+
+        window.addEventListener('keydown', e => {
+            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                handleMove(e.key.replace('Arrow','').toLowerCase());
+            }
+        });
+
+        let touchStartX = 0, touchStartY = 0;
+        const touchArea = document.getElementById('touch-area');
+        touchArea.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        }, {passive: true});
+
+        touchArea.addEventListener('touchend', e => {
+            let dx = e.changedTouches[0].screenX - touchStartX;
+            let dy = e.changedTouches[0].screenY - touchStartY;
+            if (Math.abs(dx) > Math.abs(dy)) {
+                if (Math.abs(dx) > 30) handleMove(dx > 0 ? 'right' : 'left');
+            } else {
+                if (Math.abs(dy) > 30) handleMove(dy > 0 ? 'down' : 'up');
+            }
+        }, {passive: true});
+    </script>
+</body>
+</html>
